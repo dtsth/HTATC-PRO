@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTATC PRO V8 (Ultimate Dashboard)</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        body { background-color: #050505; color: #ddd; font-family: 'Segoe UI', sans-serif; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; padding-bottom: 50px; }
+        h1 { color: #D4AF37; text-align: center; border-bottom: 2px solid #333; padding-bottom: 15px; letter-spacing: 2px; }
+        .box { background: #101010; padding: 25px; border-radius: 12px; border: 1px solid #222; margin-bottom: 20px; }
+        .head { font-weight: bold; font-size: 1.1em; margin-bottom: 15px; padding-left: 10px; border-left: 5px solid; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        input, select { width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #444; color: #fff; text-align: center; border-radius: 5px; }
+        label { display: block; color: #777; margin-bottom: 5px; font-size: 0.8em; }
+        .btn { width: 100%; padding: 15px; background: #D4AF37; color: #000; border: none; font-weight: bold; cursor: pointer; font-size: 1.2em; border-radius: 8px; margin-top: 20px; }
+        .res-card { background: #000; border: 1px solid #333; padding: 15px; border-radius: 5px; height: 100%; box-sizing: border-box; }
+        .hl-blue { color: #00bcd4; font-weight: bold; }
+        .hl-red { color: #ff5555; font-weight: bold; }
+        .hl-purple { color: #d500f9; font-weight: bold; }
+        #myGraph { width: 100%; height: 600px; background: #000; border: 1px solid #333; margin-top: 20px; }
+    </style>
+</head>
+<body onload="runSystem()">
+
+<div class="container">
+    <h1>HTATC PRO &nbsp; V8 &nbsp; ULTIMATE</h1>
+
+    <div class="box">
+        <div class="head" style="border-color: #D4AF37; color: #D4AF37;">1. Room Dimensions & Room Modes (ขนาดห้องและจุดบวมของเสียง)</div>
+        <div class="grid-4">
+            <div><label>ยาว (Length) m</label><input type="number" id="L" value="6.0"></div>
+            <div><label>กว้าง (Width) m</label><input type="number" id="W" value="4.0"></div>
+            <div><label>สูง (Height) m</label><input type="number" id="H" value="2.8"></div>
+            <div><label>จอ (นิ้ว)</label><input type="number" id="diag" value="120"></div>
+        </div>
+        <div class="grid-4" style="margin-top:20px;">
+            <div class="res-card"><div style="color:#888">ยาว (Mode L):</div><div id="rm_l" class="hl-red" style="font-size:1.5em;">--</div></div>
+            <div class="res-card"><div style="color:#888">กว้าง (Mode W):</div><div id="rm_w" class="hl-red" style="font-size:1.5em;">--</div></div>
+            <div class="res-card"><div style="color:#888">สูง (Mode H):</div><div id="rm_h" class="hl-red" style="font-size:1.5em;">--</div></div>
+            <div class="res-card"><div style="color:#888">ระยะนั่ง THX:</div><div id="vis_thx" class="hl-blue" style="font-size:1.5em;">--</div></div>
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="head" style="border-color: #ff6d00; color: #ff6d00;">2. Speaker Calculator (คำนวณตู้และค่า Fc)</div>
+        <div style="margin-bottom:15px;">
+            <select id="spk_db" onchange="loadDB()" style="border-color:#ff6d00; color:#ff6d00; font-weight:bold;">
+                <option value="custom">-- เลือกดอกลำโพง หรือ กรอกเอง --</option>
+                <option value="scan_18w">Scan-Speak 18W/8545</option>
+                <option value="seas_w18">Seas Excel W18NX</option>
+                <option value="dayton_rs">Dayton RS180-8</option>
+                <option value="purifi">Purifi PTT6.5</option>
+            </select>
+        </div>
+        <div class="grid-4">
+            <div><label>Fs (Hz)</label><input type="number" id="fs" value="30"></div>
+            <div><label>Vas (L)</label><input type="number" id="vas" value="50"></div>
+            <div><label>Qts</label><input type="number" id="qts" value="0.35"></div>
+            <div><label>ตู้ Vb (L)</label><input type="number" id="vb" value="40"></div>
+        </div>
+        <div style="text-align:right; margin-top:15px; font-size:1.2em;">
+            System Resonance (Fc): <span id="res_fc" style="color:#ff6d00; font-weight:bold; font-size:1.6em;">--</span> Hz
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="head" style="border-color: #00bcd4; color: #00bcd4;">3. Crossover 3-Way (ตัดเสียง 3 ทาง)</div>
+        <div class="grid-4">
+            <div><label>Tweeter (Ω)</label><input type="number" id="rh" value="8"></div>
+            <div><label>Mid (Ω)</label><input type="number" id="rm" value="8"></div>
+            <div><label>Woofer (Ω)</label><input type="number" id="rl" value="8"></div>
+            <div><label>จุดตัดต่ำ/สูง (Hz)</label>
+                <div style="display:flex; gap:5px;"><input type="number" id="flow" value="300"><input type="number" id="fhigh" value="2500"></div>
+            </div>
+        </div>
+        <div class="grid-4" style="margin-top:15px;">
+            <div class="res-card"><div style="color:#888">Tweeter (HP):</div><div id="tw_xo" class="hl-purple">--</div></div>
+            <div class="res-card" style="grid-column: span 2;"><div style="color:#888">Midrange (BP):</div><div id="mid_xo" class="hl-purple" style="font-size:0.85em;">--</div></div>
+            <div class="res-card"><div style="color:#888">Woofer (LP):</div><div id="wf_xo" class="hl-purple">--</div></div>
+        </div>
+    </div>
+
+    <button class="btn" onclick="runSystem()">⚡ วิเคราะห์และอัปเดตข้อมูลทั้งหมด (ANALYZE ALL) ⚡</button>
+    <div id="myGraph"></div>
+</div>
+
+<script>
+    const db = { 'scan_18w':{fs:28, vas:48, qts:0.38}, 'seas_w18':{fs:35, vas:24, qts:0.34}, 'dayton_rs':{fs:39, vas:22, qts:0.36}, 'purifi':{fs:32, vas:29, qts:0.29} };
+    function loadDB() { let k = document.getElementById('spk_db').value; if(db[k]) { document.getElementById('fs').value = db[k].fs; document.getElementById('vas').value = db[k].vas; document.getElementById('qts').value = db[k].qts; runSystem(); } }
+
+    function runSystem() {
+        // 1. Room Mode (ดึงกลับมาโชว์แล้วครับ!)
+        let L = parseFloat(document.getElementById('L').value);
+        let W = parseFloat(document.getElementById('W').value);
+        let H = parseFloat(document.getElementById('H').value);
+        document.getElementById('rm_l').innerText = (343/(2*L)).toFixed(1) + " Hz";
+        document.getElementById('rm_w').innerText = (343/(2*W)).toFixed(1) + " Hz";
+        document.getElementById('rm_h').innerText = (343/(2*H)).toFixed(1) + " Hz";
+        
+        let diag = parseFloat(document.getElementById('diag').value);
+        document.getElementById('vis_thx').innerText = ((diag * 0.8716 * 0.0254) / 0.728).toFixed(2) + " m";
+
+        // 2. Speaker Fc
+        let fs = parseFloat(document.getElementById('fs').value);
+        let vas = parseFloat(document.getElementById('vas').value);
+        let vb = parseFloat(document.getElementById('vb').value);
+        document.getElementById('res_fc').innerText = (fs * Math.sqrt((vas/vb)+1)).toFixed(1);
+
+        // 3. Crossover
+        let Rh = parseFloat(document.getElementById('rh').value), Rm = parseFloat(document.getElementById('rm').value), Rl = parseFloat(document.getElementById('rl').value);
+        let fl = parseFloat(document.getElementById('flow').value), fh = parseFloat(document.getElementById('fhigh').value);
+        document.getElementById('tw_xo').innerText = `C:${(112500/(Rh*fh)).toFixed(1)}uF L:${((225*Rh)/fh).toFixed(2)}mH`;
+        document.getElementById('wf_xo').innerText = `C:${(112500/(Rl*fl)).toFixed(1)}uF L:${((225*Rl)/fl).toFixed(2)}mH`;
+        document.getElementById('mid_xo').innerText = `HP: C${(112500/(Rm*fl)).toFixed(1)}/L${((225*Rm)/fl).toFixed(2)} | LP: C${(112500/(Rm*fh)).toFixed(1)}/L${((225*Rm)/fh).toFixed(2)}`;
+
+        // 4. Graph
+        drawGraph(L, W);
+    }
+
+    function drawGraph(L, W) {
+        if (typeof Plotly === 'undefined') return;
+        let R_W = (W*100)/2, R_L = L*100, flr = -110;
+        let trace1 = { x:[0,0,-40,40], y:[0,40,0,0], z:[0,-5,10,-10], mode:'markers+text', text:['MLP','Front','L-Hi','R-Lo'], marker:{size:[20,12,12,12], color:['lime','red','red','red']}, type:'scatter3d' };
+        let trace2 = { x:[0,0,0,-40,0,40], y:[0,40,0,0,0,0], z:[0,-5,0,10,0,-10], mode:'lines', line:{color:'red', width:3}, type:'scatter3d' };
+        let trace3 = { x:[-90,90,90,-90,-90], y:[-40,-40,40,40,-40], z:[flr,flr,flr,flr,flr], mode:'lines', line:{color:'#555', width:4}, type:'scatter3d' };
+        let trace4 = { x:[-120,120], y:[250,250], z:[0,0], mode:'lines+text', text:['','SCREEN'], line:{color:'#00bcd4', width:5}, type:'scatter3d' };
+        Plotly.newPlot('myGraph', [trace1, trace2, trace3, trace4], { paper_bgcolor:'#000', font:{color:'#ccc'}, scene:{ xaxis:{range:[-200,200]}, yaxis:{range:[-100,300]}, zaxis:{range:[-130,60]}, aspectratio:{x:1, y:1.5, z:0.6} }, margin:{l:0,r:0,b:0,t:0}, showlegend:false });
+    }
+</script>
+
+</body>
+</html>
